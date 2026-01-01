@@ -1,0 +1,44 @@
+{
+  "name": "lost-and-found-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Lost & Found System with Firebase, AI Matching, and Chat",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "build": "echo \"Backend build complete\"",
+    "test": "npm run test-mock && npm run test-chat && npm run test-scoring",
+    "test-geohash": "node test-geohash.js",
+    "test-report": "node test-report-item.js",
+    "test-final": "node test-final-backend-test.js",
+    "test-mock": "node final-backend-test-mock.js",
+    "test-scoring": "node test-enhanced-scoring.js",
+    "test-semantic": "node test-semantic-categories.js",
+    "test-chat": "node test-chat-system.js",
+    "test-ai": "node test-ai-tagging-simulation.js",
+    "lint": "eslint . --ext .js",
+    "lint:fix": "eslint . --ext .js --fix"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "firebase-admin": "^12.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "geofire-common": "^6.0.0",
+    "cloudinary": "^1.41.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2",
+    "eslint": "^8.55.0"
+  },
+  "keywords": [
+    "express",
+    "firebase",
+    "api",
+    "geospatial",
+    "chat",
+    "lost-and-found"
+  ],
+  "author": "REAPER2705",
+  "license": "MIT"
+}
