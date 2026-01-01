@@ -1,0 +1,92 @@
+// Enhanced Firestore Security Rules for Lost & Found with Chat System
+// Copy these rules to your Firebase Console -> Firestore -> Rules
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Items collection - allow anonymous users to read/write their own items
+    match /items/{itemId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && 
+        request.auth.uid == request.resource.data.reporterId;
+      allow update: if request.auth != null && 
+        request.auth.uid == resource.data.reporterId;
+      allow delete: if request.auth != null && 
+        request.auth.uid == resource.data.reporterId;
+    }
+    
+    // Matches collection - allow read for all authenticated users, system creates
+    match /matches/{matchId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+    }
+    
+    // Chat sessions - only participants can access
+    match /chats/{chatId} {
+      // Allow read/write only for participants
+      allow read, write: if request.auth != null && 
+        request.auth.uid in resource.data.participants;
+      
+      // Allow creation if user is in participants list
+      allow create: if request.auth != null && 
+        request.auth.uid in request.resource.data.participants;
+      
+      // Chat messages subcollection
+      match /messages/{messageId} {
+        // Get parent chat document to check participants
+        function getChatData() {
+          return get(/databases/$(database)/documents/chats/$(chatId)).data;
+        }
+        
+        // Check if user is participant in the chat
+        function isParticipant() {
+          return request.auth != null && 
+            request.auth.uid in getChatData().participants;
+        }
+        
+        // Allow read for participants
+        allow read: if isParticipant();
+        
+        // Allow create for participants, but only if senderId matches auth.uid
+        allow create: if isParticipant() && 
+          request.auth.uid == request.resource.data.senderId;
+        
+        // Allow update only for message sender (for editing)
+        allow update: if isParticipant() && 
+          request.auth.uid == resource.data.senderId;
+        
+        // Allow delete only for message sender
+        allow delete: if isParticipant() && 
+          request.auth.uid == resource.data.senderId;
+      }
+    }
+    
+    // Legacy chat rooms - keep for backward compatibility
+    match /chat_rooms/{chatId} {
+      allow read, write: if request.auth != null && 
+        request.auth.uid in resource.data.participants;
+      allow create: if request.auth != null && 
+        request.auth.uid in request.resource.data.participants;
+        
+      // Legacy chat messages
+      match /messages/{messageId} {
+        allow read, write: if request.auth != null;
+        allow create: if request.auth != null;
+      }
+    }
+    
+    // User profiles (optional - for storing user preferences)
+    match /users/{userId} {
+      allow read, write: if request.auth != null && 
+        request.auth.uid == userId;
+    }
+    
+    // System logs (read-only for users, write for system)
+    match /logs/{logId} {
+      allow read: if request.auth != null;
+      // Only system can write logs
+    }
+  }
+}
