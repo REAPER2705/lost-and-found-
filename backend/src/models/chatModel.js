@@ -103,11 +103,68 @@ class ChatModel {
   /**
    * Create a new chat session between two users based on a match
    * @param {string} matchId - The match ID that connects lost and found items
+   * @param {string} currentUserId - The ID of the user creating the chat (required for demo/mock)
    * @returns {Object} - Success response with chat session details
    */
-  static async createChatSession(matchId) {
+  static async createChatSession(matchId, currentUserId) {
     try {
       console.log(`💬 Creating chat session for match: ${matchId}`);
+
+      // Handle DEMO/MOCK matches
+      if (matchId.startsWith('demo')) {
+        console.log('⚠️ Creating DEMO chat session');
+        
+        // Use matchId as chatId for simplicity in demo
+        const demoChatId = `chat_${matchId}`;
+        const demoParticipants = [currentUserId, 'demo-partner-id'];
+
+        // Check if chat already exists
+        const chatDoc = await db.collection('chats').doc(demoChatId).get();
+        
+        if (chatDoc.exists) {
+          console.log(`💬 Demo chat session already exists: ${demoChatId}`);
+          return {
+            success: true,
+            chatId: demoChatId,
+            chat: { id: demoChatId, ...chatDoc.data() },
+            isNew: false
+          };
+        }
+
+        // Create new demo chat
+        const chatData = {
+          matchId: matchId,
+          participants: demoParticipants,
+          lostItemId: 'demo-lost-item',
+          foundItemId: 'demo-found-item',
+          createdAt: admin.firestore.Timestamp.now(),
+          lastMessageAt: admin.firestore.Timestamp.now(),
+          lastMessage: 'Welcome to the demo chat!',
+          messageCount: 1,
+          status: 'active',
+          isDemo: true
+        };
+
+        await db.collection('chats').doc(demoChatId).set(chatData);
+        
+        // Add initial welcome message
+        await db.collection('chats').doc(demoChatId).collection('messages').add({
+            chatId: demoChatId,
+            senderId: 'demo-partner-id',
+            text: 'Hello! I think I found your item. Can you describe it?',
+            timestamp: admin.firestore.Timestamp.now(),
+            edited: false,
+            deleted: false
+        });
+
+        console.log(`✅ Demo chat session created: ${demoChatId}`);
+        return {
+          success: true,
+          chatId: demoChatId,
+          chat: { id: demoChatId, ...chatData },
+          isNew: true
+        };
+      }
 
       // Get the match details to find the participants
       const matchDoc = await db.collection('matches').doc(matchId).get();

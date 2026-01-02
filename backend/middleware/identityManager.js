@@ -8,6 +8,20 @@ class IdentityManager {
    */
   static async verifyToken(req, res, next) {
     try {
+      // Mock mode bypass
+      if (process.env.FIREBASE_PROJECT_ID === 'mock-project-id') {
+        console.log('⚠️ Using MOCK AUTH (Dev Mode)');
+        req.user = {
+          uid: 'mock-user-123',
+          email: 'mock@example.com',
+          isAnonymous: true,
+          authTime: Date.now() / 1000,
+          issuedAt: Date.now() / 1000,
+          expiresAt: (Date.now() / 1000) + 3600
+        };
+        return next();
+      }
+
       // Extract Authorization header
       const authHeader = req.headers.authorization;
       

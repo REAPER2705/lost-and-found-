@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lost & Found - View Items</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .filters {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .filter-btn {
+            padding: 10px 20px;
+            margin: 0 10px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .filter-btn.active {
+            background: rgba(255,255,255,0.4);
+        }
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .item-card {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .item-type {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .lost { background: #ff6b6b; }
+        .found { background: #4ecdc4; }
+        .item-category {
+            color: #ffd93d;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+        .item-description {
+            margin: 10px 0;
+            font-size: 16px;
+        }
+        .item-location {
+            color: #ccc;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .item-date {
+            color: #aaa;
+            font-size: 12px;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+        }
+        .error {
+            text-align: center;
+            padding: 50px;
+            color: #ff6b6b;
+            font-size: 18px;
+        }
+        .back-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-btn">← Back to Home</a>
+        
+        <h1>📋 View Lost & Found Items</h1>
+        
+        <div class="filters">
+            <button class="filter-btn active" onclick="filterItems('all')">All Items</button>
+            <button class="filter-btn" onclick="filterItems('lost')">Lost Items</button>
+            <button class="filter-btn" onclick="filterItems('found')">Found Items</button>
+        </div>
+        
+        <div id="loading" class="loading">Loading items...</div>
+        <div id="error" class="error" style="display: none;"></div>
+        <div id="items-grid" class="items-grid" style="display: none;"></div>
+    </div>
+
+    <script>
+        let allItems = [];
+        let currentFilter = 'all';
+        
+        async function loadItems() {
+            try {
+                document.getElementById('loading').style.display = 'block';
+                document.getElementById('error').style.display = 'none';
+                document.getElementById('items-grid').style.display = 'none';
+                
+                const response = await fetch('http://localhost:3000/api/items/all');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                allItems = data.items || [];
+                
+                document.getElementById('loading').style.display = 'none';
+                displayItems();
+                
+            } catch (error) {
+                console.error('Error loading items:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent = `Error loading items: ${error.message}`;
+            }
+        }
+        
+        function filterItems(type) {
+            currentFilter = type;
+            
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            displayItems();
+        }
+        
+        function displayItems() {
+            const grid = document.getElementById('items-grid');
+            
+            let filteredItems = allItems;
+            if (currentFilter !== 'all') {
+                filteredItems = allItems.filter(item => item.type === currentFilter);
+            }
+            
+            if (filteredItems.length === 0) {
+                grid.innerHTML = '<div style="text-align: center; grid-column: 1/-1; padding: 50px;">No items found</div>';
+            } else {
+                grid.innerHTML = filteredItems.map(item => `
+                    <div class="item-card">
+                        <div class="item-type ${item.type}">${item.type.toUpperCase()}</div>
+                        <div class="item-category">${item.category || 'General'}</div>
+                        <div class="item-description">${item.description || 'No description'}</div>
+                        <div class="item-location">📍 ${item.location || 'Location not specified'}</div>
+                        <div class="item-date">🕒 ${formatDate(item.timestamp)}</div>
+                    </div>
+                `).join('');
+            }
+            
+            grid.style.display = 'grid';
+        }
+        
+        function formatDate(timestamp) {
+            if (!timestamp) return 'Date not available';
+            
+            try {
+                let date;
+                if (timestamp._seconds) {
+                    // Firestore timestamp
+                    date = new Date(timestamp._seconds * 1000);
+                } else {
+                    date = new Date(timestamp);
+                }
+                return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+            } catch (error) {
+                return 'Date not available';
+            }
+        }
+        
+        // Load items when page loads
+        loadItems();
+    </script>
+</body>
+</html>

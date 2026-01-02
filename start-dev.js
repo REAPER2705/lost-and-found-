@@ -30,7 +30,7 @@ backend.stderr.on('data', (data) => {
 setTimeout(() => {
   console.log('\n🌐 Starting Frontend Server (Port 3001)...');
   
-  const frontend = spawn('npx', ['live-server', 'frontend', '--port=3001', '--host=localhost', '--no-browser'], {
+  const frontend = spawn('npx', ['live-server', 'frontend', '--port=3001', '--host=localhost', '--cors'], {
     stdio: 'pipe',
     shell: true
   });

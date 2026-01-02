@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lost & Found - Simple Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        h1 { text-align: center; margin-bottom: 30px; }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        button:hover { background: #45a049; }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .success { background: rgba(76, 175, 80, 0.3); }
+        .error { background: rgba(244, 67, 54, 0.3); }
+        .loading { background: rgba(255, 193, 7, 0.3); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Report Lost Item</h1>
+        
+        <form id="lostItemForm">
+            <div class="form-group">
+                <label for="description">What did you lose?</label>
+                <textarea id="description" placeholder="e.g., Black wallet with ID card" required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" required>
+                    <option value="">Select category</option>
+                    <option value="wallet">Wallet</option>
+                    <option value="phone">Phone</option>
+                    <option value="keys">Keys</option>
+                    <option value="bag">Bag/Backpack</option>
+                    <option value="jewelry">Jewelry</option>
+                    <option value="documents">Documents</option>
+                    <option value="electronics">Electronics</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="location">Where did you lose it?</label>
+                <input type="text" id="location" placeholder="e.g., Central Park, NYC" required>
+            </div>
+            
+            <button type="submit">Submit Lost Report</button>
+        </form>
+        
+        <div id="status" style="display: none;"></div>
+    </div>
+
+    <script>
+        console.log('🚀 Simple Lost & Found loaded');
+        
+        const form = document.getElementById('lostItemForm');
+        const statusDiv = document.getElementById('status');
+        
+        function showStatus(message, type) {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const description = document.getElementById('description').value;
+            const category = document.getElementById('category').value;
+            const location = document.getElementById('location').value;
+            
+            if (!description || !category || !location) {
+                showStatus('Please fill in all fields', 'error');
+                return;
+            }
+            
+            showStatus('Submitting report...', 'loading');
+            
+            const itemData = {
+                type: 'lost',
+                category: category,
+                description: description,
+                lat: 40.7128, // Default NYC coordinates
+                lng: -74.0060,
+                location: location
+            };
+            
+            try {
+                console.log('📤 Submitting:', itemData);
+                
+                const response = await fetch('http://localhost:3000/report-item', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(itemData)
+                });
+                
+                console.log('📡 Response status:', response.status);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('✅ Success:', result);
+                    showStatus(`Success! Item saved with ID: ${result.item.id}`, 'success');
+                    form.reset();
+                } else {
+                    const error = await response.text();
+                    console.error('❌ Error response:', error);
+                    showStatus(`Error: ${response.status} - ${error}`, 'error');
+                }
+                
+            } catch (error) {
+                console.error('❌ Network error:', error);
+                showStatus(`Network error: ${error.message}`, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

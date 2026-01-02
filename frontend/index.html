@@ -7,13 +7,16 @@
     <link rel="stylesheet" href="styles.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
     <div id="app">
         
         <!-- 🌍 HOME SCREEN - First Impression -->
         <div id="home-screen" class="screen active">
-            <div class="world-map-bg">
+            <div id="home-map-background" class="full-screen-map"></div>
+            <div class="hero-overlay">
                 <div class="hero-content">
                     <div class="hero-text">
                         <h1>Lost something? Found something?</h1>
@@ -21,15 +24,21 @@
                     </div>
                     
                     <div class="hero-buttons">
-                        <button id="report-lost-btn" class="hero-btn lost-btn">
+                        <button id="report-lost-btn" class="hero-btn lost-btn" onclick="showLostForm()">
                             <i class="fas fa-search-minus"></i>
                             <span>Report Lost Item</span>
                         </button>
                         
-                        <button id="report-found-btn" class="hero-btn found-btn">
+                        <button id="report-found-btn" class="hero-btn found-btn" onclick="showFoundForm()">
                             <i class="fas fa-search-plus"></i>
                             <span>Report Found Item</span>
                         </button>
+                    </div>
+                    
+                    <div style="text-align: center; margin: 20px 0;">
+                        <a href="list.html" style="color: white; text-decoration: none; background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 25px; display: inline-block;">
+                            📋 View All Items
+                        </a>
                     </div>
                     
                     <div class="quick-stats">
@@ -50,7 +59,7 @@
         <div id="lost-item-screen" class="screen">
             <div class="form-container">
                 <div class="form-header">
-                    <button class="back-btn" data-back="home">
+                    <button class="back-btn" data-back="home" onclick="showHome()">
                         <i class="fas fa-arrow-left"></i>
                     </button>
                     <h2>Report Lost Item</h2>
@@ -264,13 +273,22 @@
                 <div id="matches-list" class="matches-list">
                     <!-- Matches will be loaded here -->
                 </div>
+                
+                <div class="my-reports-section">
+                    <div class="form-header" style="margin-top: 20px;">
+                        <h2>My Reports</h2>
+                    </div>
+                    <div id="my-reports-list" class="matches-list">
+                        <!-- My reports will be loaded here -->
+                    </div>
+                </div>
             </div>
         </div>
 
     </div>
 
     <!-- Loading Overlay -->
-    <div id="loading-overlay" class="loading-overlay">
+    <div id="loading-overlay" class="loading-overlay" style="display: none;">
         <div class="loading-spinner"></div>
         <p>Processing...</p>
     </div>

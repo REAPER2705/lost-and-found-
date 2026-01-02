@@ -17,6 +17,28 @@ class ImageService {
    */
   static async uploadImage(file, options = {}) {
     try {
+      // Mock Cloudinary if keys are missing
+      if (!process.env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME === 'mock-cloud-name') {
+        console.log('⚠️ Cloudinary keys missing or mock mode. Returning mock image data.');
+        return {
+          success: true,
+          image: {
+            url: 'https://placehold.co/400',
+            publicId: 'mock-image-' + Date.now(),
+            width: 400,
+            height: 400,
+            format: 'jpg',
+            bytes: 1024,
+            autoTags: ['mock', 'item', 'lost-found'],
+            thumbnails: {
+              medium: 'https://placehold.co/300',
+              small: 'https://placehold.co/150'
+            },
+            uploadedAt: new Date().toISOString()
+          }
+        };
+      }
+
       const uploadOptions = {
         folder: 'lost-and-found',
         resource_type: 'image',
